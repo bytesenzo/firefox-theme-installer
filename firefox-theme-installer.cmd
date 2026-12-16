@@ -1,0 +1,143 @@
+@echo off
+set "PROJECT_NAME=Firefox Theme Installer - Bytes Enzo" 
+
+echo:
+echo ========================================
+echo   %PROJECT_NAME%
+echo ========================================
+
+
+if not exist chrome {
+	echo ERROR - chrome folder not found
+	echo Place the theme's chrome folder in the same folder as this script.
+    goto :error
+)
+
+set "FIREFOX_DIR=%APPDATA%\Mozilla\Firefox"
+if not exist "%FIREFOX_DIR%\profiles.ini" (
+    echo Firefox profiles.ini not found at "%FIREFOX_DIR%\profiles.ini"
+    goto :error
+)
+
+set "SUCCESS=0"
+
+echo:
+echo WARNING - Installation will replace any existing Firefox custom theme in the selected profile(s).
+echo:
+echo Installation scope:
+echo   A = All Firefox profiles
+echo   D = Default Firefox profile
+echo   X = Exit without installation
+echo:
+
+choice /c ADX /n /m "Select option: "
+echo:
+
+if errorlevel 3 (
+	echo Installation aborted 
+	echo:
+	goto :Done
+)
+if errorlevel 2 goto :DefaultProfile
+goto :AllProfiles
+
+
+:DefaultProfile
+:: Find default Firefox profile
+set "PROFILE="
+for /f "tokens=2 delims==" %%A in (
+    'findstr /b "Default=" "%FIREFOX_DIR%\profiles.ini"'
+) do if not defined PROFILE set "PROFILE=%%A"
+
+call :InstallProfile "%PROFILE%"
+if errorlevel 1 (
+	echo Installation failed
+) else (
+	echo Installation was succcesful
+	set "SUCCESS=1"
+)
+echo:
+
+goto :Done
+
+
+:AllProfiles
+:: Loop through all Firefox profiles
+for /f "tokens=2 delims==" %%A in (
+    'findstr /b "Path=" "%FIREFOX_DIR%\profiles.ini"'
+) do (
+    call :InstallProfile "%%A"
+	if errorlevel 1 (
+		echo Installation failed
+	) else (
+		echo Installation was succcesful
+		set "SUCCESS=1"
+	)
+	echo:
+)
+
+goto :Done
+
+
+:InstallProfile
+set "PROFILE=%~1"
+
+:: Normalize profile path
+set "PROFILE=%PROFILE:/=\%"
+if exist "%FIREFOX_DIR%\%PROFILE%" set "PROFILE=%FIREFOX_DIR%\%PROFILE%"
+
+if not exist "%PROFILE%" (
+    echo ERROR - Firefox profile not found at "%PROFILE%"
+    goto :error
+)
+
+echo Profile: %PROFILE%
+
+:: Remove previous version
+if exist "%PROFILE%\chrome" rd /s /q "%PROFILE%\chrome"
+if errorlevel 1 (
+    echo ERROR - Failed to remove previous theme at "%PROFILE%\chrome"
+    goto :error
+)
+
+:: Copy theme
+md "%PROFILE%\chrome" >nul 2>&1
+xcopy /q /s "chrome\*.*" "%PROFILE%\chrome" >nul 2>&1
+if errorlevel 1 (
+    echo ERROR - Failed to write files to "%PROFILE%\chrome"
+    goto :error
+)
+
+:: Write user preferences (if not already done before)
+set "USER_JS=%PROFILE%\user.js"
+findstr /c:"// %PROJECT_NAME%" "%USER_JS%" >nul 2>&1
+if errorlevel 1 (
+    (
+        echo:
+        echo // %PROJECT_NAME%
+        echo user_pref^("toolkit.legacyUserProfileCustomizations.stylesheets", true^);
+        echo user_pref^("svg.context-properties.content.enabled", true^);
+        echo user_pref^("browser.startup.preXulSkeletonUI", false^);
+    ) >> "%USER_JS%"
+
+    if errorlevel 1 (
+        echo ERROR - Failed to write settings to "%USER_JS%"
+		goto :error
+    )
+)
+
+
+:Done
+if "%SUCCESS%"=="1" (
+	echo Succesfully installed Firefox theme
+	echo Restart Firefox to take effect
+	echo:
+)
+pause
+exit /b
+
+
+:Error
+echo:
+pause
+exit /b 1
