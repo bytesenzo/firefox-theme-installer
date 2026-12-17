@@ -1,22 +1,22 @@
 @echo off
 set "PROJECT_NAME=Firefox Theme Installer - Bytes Enzo" 
-
+set "PROJECT_URL=https://github.com/bytesenzo/firefox-theme-installer"
 echo:
 echo ========================================
 echo   %PROJECT_NAME%
 echo ========================================
+echo:
 
-
-if not exist chrome {
+if not exist chrome (
 	echo ERROR - chrome folder not found
 	echo Place the theme's chrome folder in the same folder as this script.
-    goto :error
+	exit /b 1
 )
 
 set "FIREFOX_DIR=%APPDATA%\Mozilla\Firefox"
 if not exist "%FIREFOX_DIR%\profiles.ini" (
     echo Firefox profiles.ini not found at "%FIREFOX_DIR%\profiles.ini"
-    goto :error
+	exit /b 1
 )
 
 set "SUCCESS=0"
@@ -88,7 +88,7 @@ if exist "%FIREFOX_DIR%\%PROFILE%" set "PROFILE=%FIREFOX_DIR%\%PROFILE%"
 
 if not exist "%PROFILE%" (
     echo ERROR - Firefox profile not found at "%PROFILE%"
-    goto :error
+	exit /b 1
 )
 
 echo Profile: %PROFILE%
@@ -97,7 +97,7 @@ echo Profile: %PROFILE%
 if exist "%PROFILE%\chrome" rd /s /q "%PROFILE%\chrome"
 if errorlevel 1 (
     echo ERROR - Failed to remove previous theme at "%PROFILE%\chrome"
-    goto :error
+	exit /b 1
 )
 
 :: Copy theme
@@ -105,7 +105,7 @@ md "%PROFILE%\chrome" >nul 2>&1
 xcopy /q /s "chrome\*.*" "%PROFILE%\chrome" >nul 2>&1
 if errorlevel 1 (
     echo ERROR - Failed to write files to "%PROFILE%\chrome"
-    goto :error
+	exit /b 1
 )
 
 :: Write user preferences (if not already done before)
@@ -115,14 +115,14 @@ if errorlevel 1 (
     (
         echo:
         echo // %PROJECT_NAME%
+        echo // %PROJECT_URL%
         echo user_pref^("toolkit.legacyUserProfileCustomizations.stylesheets", true^);
         echo user_pref^("svg.context-properties.content.enabled", true^);
         echo user_pref^("browser.startup.preXulSkeletonUI", false^);
     ) >> "%USER_JS%"
-
     if errorlevel 1 (
         echo ERROR - Failed to write settings to "%USER_JS%"
-		goto :error
+		exit /b 1
     )
 )
 
@@ -135,9 +135,3 @@ if "%SUCCESS%"=="1" (
 )
 pause
 exit /b
-
-
-:Error
-echo:
-pause
-exit /b 1
