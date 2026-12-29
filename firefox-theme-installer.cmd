@@ -76,7 +76,7 @@ for /f "tokens=2 delims==" %%A in (
     'findstr /b "Path=" "%FIREFOX_DIR%\profiles.ini"'
 ) do (
     call :InstallProfile "%%A"
-	if errorlevel 1 (
+	if %errorlevel% EQU 1 (
 		echo Installation to profile %%A failed
 	) else (
 		echo Installation to profile %%A was succcessful
@@ -103,7 +103,7 @@ echo Profile: %PROFILE%
 
 :: Remove previous version
 if exist "%PROFILE%\chrome" rd /s /q "%PROFILE%\chrome"
-if errorlevel 1 (
+if %errorlevel% EQU 1 (
     echo ERROR - Failed to remove previous theme at "%PROFILE%\chrome"
 	exit /b 1
 )
@@ -111,7 +111,7 @@ if errorlevel 1 (
 :: Copy theme
 md "%PROFILE%\chrome" >nul 2>&1
 xcopy /q /s "chrome\*.*" "%PROFILE%\chrome" >nul 2>&1
-if errorlevel 1 (
+if %errorlevel% EQU 1 (
     echo ERROR - Failed to write files to "%PROFILE%\chrome"
 	exit /b 1
 )
@@ -120,7 +120,7 @@ if errorlevel 1 (
 set "USER_JS=%PROFILE%\user.js"
 
 findstr /c:"// %PROJECT_NAME%" "%USER_JS%" >nul 2>&1
-if errorlevel 1 (
+if %errorlevel% EQU 1 (
     (
         echo:
         echo // %PROJECT_NAME%
@@ -128,11 +128,7 @@ if errorlevel 1 (
         echo user_pref^("toolkit.legacyUserProfileCustomizations.stylesheets", true^);
         echo user_pref^("svg.context-properties.content.enabled", true^);
         echo user_pref^("browser.startup.preXulSkeletonUI", false^);
-    ) >> "%USER_JS%"
-    if errorlevel 1 (
-        echo ERROR - Failed to write settings to "%USER_JS%"
-		exit /b 1
-    )
+    ) >> "%USER_JS%" 
 )
 exit /b 0
 
